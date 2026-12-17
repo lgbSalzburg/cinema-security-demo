@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cinema Central</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">C</span><span>Cinema<br>Central</span></a>
+    <nav aria-label="Main navigation">
+      <a href="/">Screenings</a>
+      <a href="/reservations">My reservations</a>
+      <a href="/policy">Compare policies</a>
+      <a class="presenter" href="/dashboard">Presenter dashboard</a>
+    </nav>
+  </header>
+  <div class="demo-bar">
+    <div><strong>{{ mode|upper }} DESIGN</strong><span>OWASP A06:2025</span></div>
+    <div class="mode-switch" aria-label="Demonstration mode">
+      {% for value, label in [('insecure', 'Insecure'), ('secure', 'Secure')] %}
+      <form method="post" action="{{ url_for('control') }}" {% if mode != value %}onsubmit="return confirm('Switching mode resets all reservations, payments and events. Continue?')"{% endif %}>
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="return_to" value="{{ request.path }}">
+        <button type="submit" name="action" value="{{ value }}" class="mode-option {% if mode == value %}active {{ value }}{% endif %}" aria-pressed="{{ 'true' if mode == value else 'false' }}" {% if mode == value %}disabled{% endif %}>{{ label }}</button>
+      </form>
+      {% endfor %}
+    </div>
+    <span class="demo-customer">Customer {{ 'A' if customer == 1 else 'B' }}</span>
+  </div>
+  <div class="presentation-nav" aria-label="Presentation navigation">
+    <span>Presentation</span>
+    <div class="presentation-links">
+      <a href="{{ url_for('booking', show_id=session.get('last_screening', 1)) }}" {% if request.endpoint == 'booking' %}class="current" aria-current="page"{% endif %}>Seat reservations</a>
+      <a href="{{ url_for('dashboard') }}" {% if request.endpoint == 'dashboard' %}class="current" aria-current="page"{% endif %}>Dashboard</a>
+    </div>
+  </div>
+  <main>
+    {% for message in get_flashed_messages() %}<div class="notice" role="status">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer><span>Cinema Central</span><span>Fictional cinema · Simulated transactions · Educational demonstration</span></footer>
+</body>
+</html>

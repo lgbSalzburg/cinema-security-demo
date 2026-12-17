@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<p class="eyebrow">{{ show.name }} · {{ show.screening_time }}</p>
+<h1>{{ show.title }}</h1>
+<p>Click a seat to reserve it. Click your blue unpaid seat again to release it. Tickets cost €{{ '%.2f'|format(show.price/100) }} each.</p>
+<div class="legend" aria-label="Seat legend"><span class="available">Available</span><span class="selected">Your reservation</span><span class="UNPAID">Unpaid</span><span class="DEPOSIT_PAID">Deposit paid</span><span class="FULLY_PAID">Fully paid</span></div>
+<div id="booking-message" class="notice" role="status" aria-live="polite" hidden></div>
+<div class="screen">SCREEN</div>
+<form method="post" id="booking-form">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="stay" value="1">
+  <div class="seating">
+    {% for seat in seats %}
+      {% if loop.index0 % 15 == 0 %}<div class="seatrow"><b>{{ 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[seat.row_number-1] }}</b>{% endif %}
+      <button type="submit" class="seat {{ 'mine' if seat.status and seat.customer_id == customer else (seat.status or 'available') }}" name="{{ 'release' if seat.status and seat.customer_id == customer else 'seats' }}" value="{{ seat.id }}" aria-label="Seat {{ 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[seat.row_number-1] }}{{ seat.seat_number }}{% if seat.status %}, {{ seat.status|replace('_', ' ')|lower }}{% endif %}" title="{{ 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[seat.row_number-1] }}{{ seat.seat_number }}" {% if seat.status and seat.customer_id != customer %}disabled{% endif %}>{{ seat.seat_number }}</button>
+      {% if loop.index % 15 == 0 %}</div>{% endif %}
+    {% endfor %}
+  </div>
+  <div class="bookingbar">
+    <button class="secondary" name="group" value="1">Reserve 15 available seats</button>
+    <span>Seats are reserved as soon as you click them. A deposit may be required.</span>
+  </div>
+</form>
+<script src="{{ url_for('static',filename='booking.js',v=3) }}" defer></script>
+{% endblock %}

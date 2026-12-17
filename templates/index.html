@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="programme-toolbar">
+  <div><p class="eyebrow">CINEMA CENTRAL</p><h1>Now showing</h1></div>
+  <span class="programme-filter">All cinema halls</span>
+</div>
+<div class="film-grid">
+  {% for s in shows %}
+  <article class="film-card">
+    <a class="film-poster" href="{{ url_for('booking',show_id=s.id) }}" aria-label="Choose seats for {{ s.title }}">
+      <img src="{{ url_for('static', filename='posters/film' ~ s.id ~ '.svg') }}" alt="">
+      <span class="poster-action">Choose seats</span>
+    </a>
+    <h2><a href="{{ url_for('booking',show_id=s.id) }}">{{ s.title }}</a></h2>
+    <p>{{ s.name }} · {{ s.screening_time }}</p>
+    <p>{{ s.available }} seats available · €{{ '%.2f'|format(s.price/100) }}</p>
+    <a class="film-book" href="{{ url_for('booking',show_id=s.id) }}">Book tickets <span aria-hidden="true">→</span></a>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

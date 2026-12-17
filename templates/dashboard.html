@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block content %}
+{% set unpaid=totals.get('UNPAID',{}).get('n',0) %}
+{% set deposit=totals.get('DEPOSIT_PAID',{}).get('n',0) %}
+{% set full=totals.get('FULLY_PAID',{}).get('n',0) %}
+<p class="eyebrow">PRESENTATION DASHBOARD</p>
+<h1>What happens to the seats?</h1>
+<div class="controls presentation-controls">
+  <span>Customer</span>
+  {% for action, label in [('1','A'),('2','B')] %}
+  <form method="post" action="/control"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary customer-button {% if customer|string == action %}active{% endif %}" name="action" value="{{ action }}" aria-pressed="{{ 'true' if customer|string == action else 'false' }}">{{ label }}</button></form>
+  {% endfor %}
+  <form method="post" action="/control" onsubmit="return confirm('This clears the demonstration data. Continue?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary" name="action" value="reset">Reset</button></form>
+</div>
+<p id="dashboard-status" role="status" aria-live="polite">Live updates on</p>
+<div id="dashboard-data">
+  <div class="dashboard-heading"><h2>Cinema 1</h2><span>{{ cinema1_capacity }} seats in total</span></div>
+  <div class="metrics presentation-metrics">
+    <div><b>{{ cinema1.unpaid }}</b>Seats reserved without payment</div>
+    <div><b>{{ cinema1_capacity - cinema1.occupied }}</b>Seats still available</div>
+    <div><b>€{{ '%.2f'|format(cinema1.unpaid_value/100) }}</b>Unpaid ticket value</div>
+    <div><b>€{{ '%.2f'|format(cinema1_paid/100) }}</b>Simulated payments received</div>
+  </div>
+  {% if session.get('annotations', true) %}<p class="dashboard-explanation">Unpaid ticket value is temporarily blocked, not an actual loss.</p>{% endif %}
+  <div class="chart" aria-label="Cinema 1 seat occupancy"><span class="UNPAID" style="width:{{ 100*cinema1.unpaid/cinema1_capacity }}%"></span><span class="FULLY_PAID" style="width:{{ 100*(cinema1.occupied-cinema1.unpaid)/cinema1_capacity }}%"></span></div>
+  <p>Red: unpaid · Grey: paid or deposit-backed · Green: available</p>
+  <details id="dashboard-details">
+    <summary>More details and event log</summary>
+    <h2>All cinemas</h2>
+    <div class="metrics"><div><b>{{ capacity }}</b>Capacity</div><div><b>{{ capacity-unpaid-deposit-full }}</b>Available</div><div><b>{{ unpaid }}</b>Unpaid seats</div><div><b>{{ deposit }}</b>Deposit seats</div><div><b>{{ full }}</b>Paid seats</div><div><b>{{ groups|sum(attribute='reservations') }}</b>Active reservations</div><div><b>€{{ '%.2f'|format(totals.get('UNPAID',{}).get('value',0)/100) }}</b>Unpaid ticket value</div><div><b>€{{ '%.2f'|format(paid/100) }}</b>Simulated payments</div><div><b>{{ '%.1f'|format(100*unpaid/capacity) }}%</b>Unavailable unpaid</div></div>
+    <h2>Halls</h2><div class="cards">{% for h in halls %}<div class="panel"><h3>{{ h.name }}</h3>{{ h.occupied }} / {{ h.capacity }} occupied</div>{% endfor %}</div>
+    <h2>Customers</h2><table><tr><th>Customer</th><th>Active reservations</th><th>Seats</th></tr>{% for g in groups %}<tr><td>{{ g.display_name }}</td><td>{{ g.reservations }}</td><td>{{ g.seats }}</td></tr>{% endfor %}</table>
+    <h2>Event log</h2><table><tr><th>Time UTC</th><th>Customer</th><th>Event</th><th>Decision details</th></tr>{% for e in events %}<tr><td>{{ e.timestamp }}</td><td>{{ e.display_name or 'Presenter' }}</td><td>{{ e.event_type }}</td><td>{{ e.details }}</td></tr>{% endfor %}</table>
+  </details>
+</div>
+<details class="advanced-controls"><summary>More presenter controls</summary><div class="controls">{% for action,label in [('advance','Advance 5 minutes'),('clock','Restore clock'),('annotations','Toggle annotations')] %}<form method="post" action="/control"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary" name="action" value="{{ action }}">{{ label }}</button></form>{% endfor %}</div></details>
+<script src="{{ url_for('static',filename='dashboard.js',v=2) }}" defer></script>
+{% endblock %}

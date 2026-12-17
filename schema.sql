@@ -1,0 +1,13 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE customers(id INTEGER PRIMARY KEY, display_name TEXT NOT NULL);
+CREATE TABLE halls(id INTEGER PRIMARY KEY, name TEXT NOT NULL, rows INTEGER NOT NULL, seats_per_row INTEGER NOT NULL);
+CREATE TABLE screenings(id INTEGER PRIMARY KEY, hall_id INTEGER NOT NULL REFERENCES halls(id), title TEXT NOT NULL, screening_time TEXT NOT NULL, price INTEGER NOT NULL CHECK(price>0));
+CREATE TABLE seats(id INTEGER PRIMARY KEY, hall_id INTEGER NOT NULL REFERENCES halls(id), row_number INTEGER NOT NULL, seat_number INTEGER NOT NULL, UNIQUE(hall_id,row_number,seat_number));
+CREATE TABLE reservations(id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id), screening_id INTEGER NOT NULL REFERENCES screenings(id), status TEXT NOT NULL CHECK(status IN ('UNPAID','DEPOSIT_PAID','FULLY_PAID','CANCELLED','EXPIRED')), created_at TEXT NOT NULL, expires_at TEXT, total INTEGER NOT NULL, deposit INTEGER NOT NULL);
+CREATE TABLE reservation_seats(reservation_id INTEGER NOT NULL REFERENCES reservations(id), screening_id INTEGER NOT NULL REFERENCES screenings(id), seat_id INTEGER NOT NULL REFERENCES seats(id), PRIMARY KEY(reservation_id,seat_id));
+CREATE TABLE allocations(screening_id INTEGER NOT NULL REFERENCES screenings(id), seat_id INTEGER NOT NULL REFERENCES seats(id), reservation_id INTEGER NOT NULL REFERENCES reservations(id), PRIMARY KEY(screening_id,seat_id));
+CREATE TABLE payments(id INTEGER PRIMARY KEY, reservation_id INTEGER NOT NULL REFERENCES reservations(id), amount INTEGER NOT NULL CHECK(amount>0), kind TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE events(id INTEGER PRIMARY KEY, timestamp TEXT NOT NULL, customer_id INTEGER REFERENCES customers(id), event_type TEXT NOT NULL, mode TEXT NOT NULL, reservation_id INTEGER REFERENCES reservations(id), details TEXT NOT NULL);
+CREATE TABLE settings(id INTEGER PRIMARY KEY CHECK(id=1), mode TEXT NOT NULL CHECK(mode IN ('insecure','secure')), clock_offset INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX reservations_customer ON reservations(customer_id,status);
+CREATE INDEX allocations_reservation ON allocations(reservation_id);
